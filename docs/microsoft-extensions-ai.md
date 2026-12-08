@@ -186,3 +186,56 @@ Put caching **inside** routing/assessment boundaries (for routing, configure eac
 Place function invocation outside a raw provider's tool-call output review only when your explicit selector/policy supports tool calls. Otherwise put output review outside the full invocation pipeline to review its completed result, remembering that tools may already have run. No wrapper can undo side effects.
 
 Offline tests exercise real function-invocation middleware, logging, OpenTelemetry, inner caching, route selection, failure/cancellation, metadata preservation, ownership, concurrency, and no-leak buffering. They do not establish real-provider tool/stream interoperability or assess model quality. Cancellation stops local work; it does not promise a remote stop or billing refund.
+
+## Microsoft.Extensions.AI `IDecisionClient` (experimental)
+
+Microsoft.Extensions.AI defines its own experimental `IDecisionClient` for typed decisions, decision pipelines, and dependency injection. `AsIDecisionClient()` exposes any `ElBruno.AI.Decisions.IDecisionClient` provider (Foundry, Foundry Local, Ollama, Llama, or Jev) as that interface:
+
+```csharp
+using System.ComponentModel;
+using ElBruno.AI.Decisions;
+using ElBruno.AI.Decisions.Ollama;
+using Microsoft.Extensions.AI;
+
+using var native = new OllamaDecisionClient(new OllamaDecisionOptions { Model = "nimble" });
+using Microsoft.Extensions.AI.IDecisionClient client =
+    native.AsIDecisionClient(new DecisionClientMetadata("ollama", defaultModelId: "nimble"));
+
+var definition = DecisionDefinition<TicketDecision>.Create(builder =>
+{
+    builder.Choice(result => result.Category);
+    builder.BinaryProbability(result => result.RefundProbability, "Is the customer asking for a refund?");
+    builder.ExpectedScore(result => result.Urgency,
+    [
+        new("low", "Can wait for normal processing."),
+        new("medium", "Should be handled today."),
+        new("high", "Needs immediate attention."),
+    ]);
+});
+
+DecisionResponse<TicketDecision> response = await client.GetDecisionAsync(
+    new SupportTicket("T-1001", "I was charged twice this month and I want my money back."), definition);
+
+public sealed record SupportTicket(string Id, string Text);
+
+public sealed record TicketDecision(
+    [Description("Classify the customer's main concern.")] TicketCategory Category,
+    double RefundProbability,
+    [Description("Rate how urgent the ticket is.")] double Urgency);
+
+public enum TicketCategory
+{
+    [Description("Payment, invoice, or charge concerns.")] Billing,
+    [Description("Product defects, errors, or outages.")] Technical,
+    [Description("Sign-in, profile, or account access.")] Account,
+}
+```
+
+The Microsoft.Extensions.AI decision types are experimental and report diagnostic `MEAI001`; suppress it in the projects that use them.
+
+Each question is answered with one native call, in request order: binary questions use Assess with the instructions as the proposition, choice questions use Choose with candidate IDs as labels, and score questions use Score with level descriptions as the rubric. Score probabilities are keyed by level ID, and the score is the expected zero-based level position. The native choice confidence is reported in the answer's `AdditionalProperties["confidence"]`, and each answer's `RawRepresentation` is the native result.
+
+- Every question needs instructions. With `DecisionDefinition<T>`, pass them to the builder or add `[Description]` to the result member.
+- Request state and contents, instructions, and descriptions must be text. JSON state that isn't a string is sent as its JSON text, followed by any contents. Images, binary outcome descriptions, and `DecisionOptions.ModelId` values other than the metadata's default model throw `NotSupportedException`.
+- Usage is summed across the native calls. A count that any call didn't report is unknown (`null`), not zero.
+- `GetService` returns the supplied `DecisionClientMetadata` and the wrapped native client. Disposing the adapter doesn't dispose the native client.
