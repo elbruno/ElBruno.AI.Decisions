@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add `AsIDecisionClient()`, which exposes any provider as the experimental
+  Microsoft.Extensions.AI `IDecisionClient` (`MEAI001`), so providers work with
+  `DecisionDefinition<T>`, decision pipelines, and dependency injection.
+  Questions map to Assess, Choose, and Score; only text inputs are supported.
+  Requires a Microsoft.Extensions.AI version with the decision abstractions.
+
 ## 0.9.0 - 2026-11-19 (tentative)
 
 - Upgrade Azure.Identity to 1.21.0 and Microsoft.Extensions.AI and its
