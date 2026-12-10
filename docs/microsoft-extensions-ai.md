@@ -244,8 +244,11 @@ services.AddDecisionClient(sp =>
 
 Each question is answered with one native call, in request order: binary questions use Assess with the instructions as the proposition, choice questions use Choose with candidate IDs as labels, and score questions use Score with level descriptions as the rubric. Score probabilities are keyed by level ID, and the score is the expected zero-based level position. The native choice confidence is reported in the answer's `AdditionalProperties["confidence"]`, and each answer's `RawRepresentation` is the native result.
 
-- Every question needs instructions. With `DecisionDefinition<T>`, pass them to the builder or add `[Description]` to the result member.
+- Every question needs instructions. With `DecisionDefinition<T>`, the builder uses explicit instructions, the result member's `[Description]`, or its name.
 - Request state and contents, instructions, and descriptions must be text. JSON state that isn't a string is sent as its JSON text, followed by any contents. Images, binary outcome descriptions, provider-specific options, and `DecisionOptions.ModelId` values other than the metadata's default model throw `NotSupportedException`.
+- Choices require 2-255 candidates; scores require 2-10 levels with nonempty text descriptions. These are limits of the shared provider API.
 - An all-zero score distribution has no expected score, so `Score` is null.
-- Usage is summed across the native calls. A count that any call didn't report is unknown (`null`), not zero.
+- Unsupported question content is checked before invoking the provider. A provider returning unknown choice IDs is rejected.
+- A provider's explicit `DecisionException.IsRefusal` becomes an unanswered answer; other failures propagate. Native providers that do not identify refusals cannot provide this mapping.
+- Usage is summed across the native calls. A count that any call didn't report is unknown (`null`), not zero; an overflow throws `DecisionException`.
 - `GetService` returns the supplied `DecisionClientMetadata` and the wrapped native client. Disposing the adapter doesn't dispose the native client.

@@ -16,6 +16,7 @@ public sealed class ExtensionsAIDecisionClientTests
         public IReadOnlyList<string>? Rubric { get; private set; }
         public DecisionUsage? Usage { get; set; } = new(10, 1, 11);
         public IReadOnlyList<double> LevelProbabilities { get; set; } = [.1, .2, .7];
+        public ChoiceDecision? ChoiceResult { get; set; }
         public CancellationToken LastToken { get; private set; }
         public Action? OnCall { get; set; }
         public Exception? Error { get; set; }
@@ -26,7 +27,7 @@ public sealed class ExtensionsAIDecisionClientTests
             RecordCall(cancellationToken);
             (Input, Instructions, Options) = (input, instructions, options);
             Calls.Add("choose");
-            return Task.FromResult(new ChoiceDecision("billing", new Dictionary<string, double> { ["billing"] = .8, ["technical"] = .2 }, .75, Usage));
+            return Task.FromResult(ChoiceResult ?? new ChoiceDecision("billing", new Dictionary<string, double> { ["billing"] = .8, ["technical"] = .2 }, .75, Usage));
         }
 
         public Task<ScoreDecision> ScoreAsync(string input, string instructions, IReadOnlyList<string> rubric, CancellationToken cancellationToken = default)
@@ -152,6 +153,71 @@ public sealed class ExtensionsAIDecisionClientTests
     }
 
     [Fact]
+    public async Task RejectsUnsupportedLaterQuestionBeforeCallingProvider()
+    {
+        var native = new FakeDecisions();
+        using var client = native.AsIDecisionClient();
+        var unsupported = new BinaryDecisionQuestion("later", "Is it valid?", trueDescription: "Yes");
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.GetDecisionAsync(Request(Refund, unsupported)));
+
+        Assert.Empty(native.Calls);
+    }
+
+    [Fact]
+    public async Task RejectsUnsupportedChoiceAndScoreShapesBeforeCallingProvider()
+    {
+        var native = new FakeDecisions();
+        using var client = native.AsIDecisionClient();
+        var singleChoice = new ChoiceDecisionQuestion("single", [new DecisionCandidate("only", "Only option")], "Choose.");
+        var manyLevels = new ScoreDecisionQuestion("many",
+            Enumerable.Range(0, 11).Select(i => new DecisionScoreLevel(i.ToString(), $"Level {i}")).ToArray(), "Score.");
+        var emptyLevel = new ScoreDecisionQuestion("empty",
+            [new DecisionScoreLevel("a", [new TextContent(" ")]), new DecisionScoreLevel("b", "Valid")], "Score.");
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.GetDecisionAsync(Request(Refund, singleChoice)));
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.GetDecisionAsync(Request(Refund, manyLevels)));
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.GetDecisionAsync(Request(Refund, emptyLevel)));
+        Assert.Empty(native.Calls);
+    }
+
+    [Fact]
+    public async Task SnapshotsQuestionTextBeforeProviderCalls()
+    {
+        var text = new TextContent("Original proposition");
+        var native = new FakeDecisions { OnCall = () => text.Text = "Changed proposition" };
+        using var client = native.AsIDecisionClient();
+        var second = new BinaryDecisionQuestion("second", [text]);
+
+        await client.GetDecisionAsync(Request(Refund, second));
+
+        Assert.Equal("Original proposition", native.Instructions);
+    }
+
+    [Fact]
+    public async Task RejectsProviderChoiceOutsideRequestedCandidates()
+    {
+        var native = new FakeDecisions
+        {
+            ChoiceResult = new ChoiceDecision("unknown", new Dictionary<string, double> { ["unknown"] = 1 })
+        };
+        using var client = native.AsIDecisionClient();
+
+        await Assert.ThrowsAsync<DecisionException>(() => client.GetDecisionAsync(Request(Category)));
+        native.ChoiceResult = new ChoiceDecision("billing", new Dictionary<string, double> { ["billing"] = .9, ["unknown"] = .1 });
+        await Assert.ThrowsAsync<DecisionException>(() => client.GetDecisionAsync(Request(Category)));
+    }
+
+    [Fact]
+    public async Task RejectsOverflowInAggregatedUsage()
+    {
+        var native = new FakeDecisions { Usage = new DecisionUsage(inputTokens: long.MaxValue) };
+        using var client = native.AsIDecisionClient();
+
+        await Assert.ThrowsAsync<DecisionException>(() => client.GetDecisionAsync(Request(Refund, Category)));
+    }
+
+    [Fact]
     public async Task ZeroScoreDistributionHasNoExpectedScore()
     {
         var native = new FakeDecisions { LevelProbabilities = [0, 0, 0] };
@@ -186,6 +252,28 @@ public sealed class ExtensionsAIDecisionClientTests
         Assert.Same(error, await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetDecisionAsync(Request(Refund))));
         client.Dispose();
         Assert.False(native.Disposed);
+    }
+
+    [Fact]
+    public async Task MapsExplicitRefusalAndContinuesRemainingQuestions()
+    {
+        int calls = 0;
+        var native = new FakeDecisions
+        {
+            OnCall = () =>
+            {
+                if (calls++ == 0) throw new DecisionException("Refused") { IsRefusal = true };
+            }
+        };
+        using var client = native.AsIDecisionClient();
+
+        DecisionResponse response = await client.GetDecisionAsync(Request(Refund, Category));
+
+        var refusal = Assert.IsType<UnansweredDecisionAnswer>(response.GetAnswer("refund"));
+        Assert.Equal(DecisionKind.Binary, refusal.Kind);
+        Assert.Equal(DecisionUnansweredReason.Refusal, refusal.Reason);
+        Assert.IsType<ChoiceDecisionAnswer>(response.GetAnswer("category"));
+        Assert.Null(response.Usage);
     }
 
     [Fact]

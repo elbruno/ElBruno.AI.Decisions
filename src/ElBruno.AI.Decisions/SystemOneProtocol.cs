@@ -25,7 +25,7 @@ internal static class SystemOneProtocol
             if (answer.ValueKind != JsonValueKind.Object)
                 throw new DecisionException("The decision answer must be an object.");
             string type = String(answer, "type");
-            if (type == "refusal") throw new DecisionException("The decision model refused the request.");
+            if (type == "refusal") throw new DecisionException("The decision model refused the request.") { IsRefusal = true };
             if (type != expectedType)
                 throw new DecisionException("The decision answer does not match the requested question.");
             return (answer.Clone(), DecisionUsageReader.Read(root));

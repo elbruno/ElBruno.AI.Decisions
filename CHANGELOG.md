@@ -7,6 +7,8 @@
   `DecisionDefinition<T>`, decision pipelines, and dependency injection.
   Questions map to Assess, Choose, and Score; only text inputs are supported.
   Uses the published Microsoft.Extensions.AI 11.1.0 decision abstractions.
+- Map explicitly identified per-question refusals to unanswered answers while
+  preserving existing provider exception types and other failure behavior.
 
 ## 0.9.0 - 2026-11-19 (tentative)
 

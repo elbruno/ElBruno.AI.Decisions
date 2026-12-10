@@ -1,3 +1,5 @@
+#pragma warning disable MEAI001 // Microsoft.Extensions.AI decision APIs are experimental.
+
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -36,6 +38,23 @@ public sealed class OllamaDecisionClientTests
             Model = "nimble",
             Endpoint = endpoint ?? new Uri("http://localhost:11434/")
         }), handler);
+    }
+
+    [Fact]
+    public async Task SharedAdapterMapsExplicitRefusal()
+    {
+        var (native, _) = Create(_ => Json(Reply("""{"type":"refusal"}""")));
+        Assert.True((await Assert.ThrowsAsync<DecisionException>(() => native.AssessAsync("text", "safe"))).IsRefusal);
+        using var adapter = native.AsIDecisionClient();
+        var request = new Microsoft.Extensions.AI.DecisionRequest([new Microsoft.Extensions.AI.BinaryDecisionQuestion("check", "safe")])
+        {
+            Contents = [new Microsoft.Extensions.AI.TextContent("text")]
+        };
+
+        var result = await adapter.GetDecisionAsync(request);
+
+        var answer = Assert.IsType<Microsoft.Extensions.AI.UnansweredDecisionAnswer>(result.GetAnswer("check"));
+        Assert.Equal(Microsoft.Extensions.AI.DecisionUnansweredReason.Refusal, answer.Reason);
     }
 
     [Fact]
