@@ -17,6 +17,9 @@ Start with Microsoft-Decision-1 on **Foundry**, run models locally with
 
 Read the [introduction and quickstarts](docs/blog/introducing-elbruno-ai-decisions.md).
 
+The experimental [Microsoft.Extensions.AI decision adapter](docs/microsoft-extensions-ai.md#microsoftextensionsai-idecisionclient-experimental)
+supports typed decision definitions and middleware for the provider-neutral API.
+
 | Package | NuGet | Downloads | Role |
 | --- | --- | --- | --- |
 | `ElBruno.AI.Decisions` | [![NuGet](https://img.shields.io/nuget/v/ElBruno.AI.Decisions.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions) | [![Downloads](https://img.shields.io/nuget/dt/ElBruno.AI.Decisions.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions) | `IDecisionClient`, Choice/Score/Assessment results, Microsoft.Extensions.AI routing |
@@ -291,13 +294,15 @@ and Jev order, and [decision semantics](docs/decisions.md) for native Jev detail
 | Structured JSON input | [Structured state](samples/04-StructuredState/README.md) |
 | Model discovery and pinning | [Jev models](samples/05-ModelsAndPinning/README.md) |
 | Dependency injection and HTTP ownership | [DI sample](samples/06-DependencyInjection/README.md), [configuration](docs/configuration.md) |
+| Typed Microsoft.Extensions.AI decisions | [Decision client sample](samples/14-MEAI-DecisionClient/README.md) |
 | Decision tools for chat agents | [MEAI tools](samples/07-MEAI-Tools/README.md), [integration guide](docs/microsoft-extensions-ai.md) |
 | Route to separately configured chat models | [MEAI routing](samples/08-MEAI-Routing/README.md), shared `DecisionRoutingChatClient` |
 | Review chat inputs or buffered outputs | [MEAI assessments](samples/09-MEAI-Assessments/README.md) |
 | RAG relevance and reranking | [RAG sample](samples/10-RagReranking/README.md) |
 
 Samples 01-10 use the native Jev SDK. Samples 11-12 use the shared API;
-sample 13 demonstrates the Llama shared and multimodal APIs.
+sample 13 demonstrates the Llama shared and multimodal APIs, and sample 14
+uses the Microsoft.Extensions.AI decision adapter over Jev.
 Do not assume native Jev features such as model discovery exist in every provider.
 
 ## Run without credentials

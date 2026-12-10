@@ -20,6 +20,12 @@ or an HTTP provider. Install the provider that matches your deployment:
 | Ollama | [ElBruno.AI.Decisions.Ollama](https://www.nuget.org/packages/ElBruno.AI.Decisions.Ollama) | Local System One decision models |
 | Jev | [ElBruno.AI.Decisions.Jev](https://www.nuget.org/packages/ElBruno.AI.Decisions.Jev) | TypeSafe AI Jev |
 
+`AsIDecisionClient()` also exposes a provider as the experimental
+Microsoft.Extensions.AI decision interface. Typed definitions and middleware
+require `Microsoft.Extensions.AI` 11.1.0. See the
+[adapter documentation](https://github.com/elbruno/ElBruno.AI.Decisions/blob/main/docs/microsoft-extensions-ai.md#microsoftextensionsai-idecisionclient-experimental)
+for supported inputs, ownership and limitations.
+
 ## Shared API example
 
 The application supplies an `IDecisionClient` from one of those providers:

@@ -39,6 +39,9 @@
   <Folder Name="/samples/13-LlamaDecision/">
     <Project Path="samples/13-LlamaDecision/LlamaDecision.csproj" />
   </Folder>
+  <Folder Name="/samples/14-MEAI-DecisionClient/">
+    <Project Path="samples/14-MEAI-DecisionClient/MeaiDecisionClient.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/ElBruno.AI.Decisions/ElBruno.AI.Decisions.csproj" />
     <Project Path="src/ElBruno.AI.Decisions.Foundry/ElBruno.AI.Decisions.Foundry.csproj" />

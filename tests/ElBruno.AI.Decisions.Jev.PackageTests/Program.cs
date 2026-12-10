@@ -1,3 +1,5 @@
+#pragma warning disable MEAI001 // Microsoft.Extensions.AI decision APIs are experimental.
+
 using System.Diagnostics;
 using System.Net;
 using System.Reflection;
@@ -124,6 +126,17 @@ Check(new ChoiceDecision("a", new Dictionary<string, double> { ["a"] = 1 }, null
     new ScoreDecision([.7, .3], reportedUsage).Usage == reportedUsage &&
     new AssessmentDecision(.8, reportedUsage).Usage?.TotalTokens is null,
     "Shared decision results must preserve reported usage without deriving totals.");
+using (Microsoft.Extensions.AI.IDecisionClient adapter = new PackageDecisionClient().AsIDecisionClient())
+{
+    var question = new Microsoft.Extensions.AI.BinaryDecisionQuestion("review", "Needs review?");
+    var adapterRequest = new Microsoft.Extensions.AI.DecisionRequest([question])
+    {
+        Contents = [new Microsoft.Extensions.AI.TextContent("Synthetic package test")]
+    };
+    Microsoft.Extensions.AI.DecisionResponse result = await adapter.GetDecisionAsync(adapterRequest);
+    Check(result.GetAnswer("review") is Microsoft.Extensions.AI.BinaryDecisionAnswer { TrueProbability: 0.75 },
+        "Packaged Microsoft.Extensions.AI adapter did not preserve the provider result.");
+}
 foreach (FoundryDecisionApi api in Enum.GetValues<FoundryDecisionApi>())
 {
     using var foundryHandler = new FakeFoundryHandler(api);
@@ -141,6 +154,18 @@ Console.WriteLine($"PASS: packed {args[5]} {version}; versions, assembly hash an
 static void Check(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+internal sealed class PackageDecisionClient : ElBruno.AI.Decisions.IDecisionClient
+{
+    public Task<AssessmentDecision> AssessAsync(string input, string proposition, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new AssessmentDecision(.75));
+
+    public Task<ChoiceDecision> ChooseAsync(string input, string instructions, IReadOnlyDictionary<string, string?> options, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<ScoreDecision> ScoreAsync(string input, string instructions, IReadOnlyList<string> rubric, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }
 
 internal sealed class FakeFoundryCredential : Azure.Core.TokenCredential
