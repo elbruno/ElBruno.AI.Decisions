@@ -1,5 +1,7 @@
 # ElBruno.AI.Decisions.Llama
 
+Targets .NET 10 and .NET 11.
+
 Use locally installed decision models through [Llama App](https://llama.app/docs/decision-models).
 Start Llama App and load a decision model, then configure its model ID and endpoint:
 

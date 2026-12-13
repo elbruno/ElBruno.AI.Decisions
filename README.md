@@ -5,7 +5,7 @@
 [![CI](https://github.com/elbruno/ElBruno.AI.Decisions/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/elbruno/ElBruno.AI.Decisions/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/ElBruno.AI.Decisions.svg?style=flat-square&logo=nuget)](https://www.nuget.org/packages/ElBruno.AI.Decisions)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/ElBruno.AI.Decisions.svg?style=flat-square&logo=nuget)](https://www.nuget.org/packages/ElBruno.AI.Decisions)
-[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/10.0)
+[![.NET 10 and 11](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/download/dotnet)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/elbruno/ElBruno.AI.Decisions?style=social)](https://github.com/elbruno/ElBruno.AI.Decisions)
 [![Twitter Follow](https://img.shields.io/twitter/follow/elbruno?style=social)](https://twitter.com/elbruno)
@@ -26,9 +26,10 @@ Read the [introduction and quickstarts](docs/blog/introducing-elbruno-ai-decisio
 | `ElBruno.AI.Decisions.Llama` | [![NuGet](https://img.shields.io/nuget/v/ElBruno.AI.Decisions.Llama.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions.Llama) | [![Downloads](https://img.shields.io/nuget/dt/ElBruno.AI.Decisions.Llama.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions.Llama) | Llama App text, image and audio decision models |
 | `ElBruno.AI.Decisions.Jev` | [![NuGet](https://img.shields.io/nuget/v/ElBruno.AI.Decisions.Jev.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions.Jev) | [![Downloads](https://img.shields.io/nuget/dt/ElBruno.AI.Decisions.Jev.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions.Jev) | Native TypeSafe AI Jev SDK and an `IDecisionClient` adapter |
 
-**Release:** version `0.11.0` adds the experimental Microsoft.Extensions.AI
-decision adapter. The six packages share the same version; see their NuGet
-links above for availability. Live Jev compatibility remains unverified.
+**Compatibility:** all six packages target .NET 10 and .NET 11 starting
+with `0.12.0`. The experimental Microsoft.Extensions.AI decision adapter
+is available starting with `0.11.0`. See the NuGet links above for release
+availability. Live Jev compatibility remains unverified.
 See [release status and instructions](docs/releasing.md) for limitations.
 The original `ElBruno.AI.Jev` package has **not yet been deprecated**.
 **Ollama correction:** native System One support requires `0.6.1` or later.
@@ -325,7 +326,8 @@ Microsoft.Extensions.AI routing wraps separately supplied chat clients.
 Jev retry/transport policies are described in [errors and retries](docs/errors-and-retries.md)
 and do not imply identical behavior in Foundry or Ollama.
 
-Use the .NET 10 SDK pinned by `global.json`:
+Use the .NET 11 SDK pinned by `global.json` to build the repository and
+run its samples. The isolated package checks also require the .NET 10 runtime.
 
 ```powershell
 dotnet build ElBruno.AI.Decisions.slnx -c Release

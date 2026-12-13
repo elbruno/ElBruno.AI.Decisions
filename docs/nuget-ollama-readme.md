@@ -1,6 +1,6 @@
 # ElBruno.AI.Decisions.Ollama
 
-Native local System One decisions through Ollama and the shared .NET 10
+Native local System One decisions through Ollama on .NET 10 and .NET 11 and the shared
 `IDecisionClient` API: Choose, Score and Assess. Uses `/v1/systemone`,
 not chat prompting or first-token logprobs.
 

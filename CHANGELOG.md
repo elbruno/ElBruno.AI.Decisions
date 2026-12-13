@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 - 2026-12-13 (early access)
+
+- Add `net11.0` binaries to all six packages while retaining `net10.0`
+  support. The Microsoft.Extensions.AI adapter and provider APIs are unchanged.
+- Build the repository and run its samples with the .NET 11 SDK. Package
+  verification checks assets, dependencies, and isolated consumers for both
+  frameworks. Live Jev compatibility remains unverified.
+
 ## 0.11.0 - 2026-12-13 (early access)
 
 - Add `AsIDecisionClient()`, which exposes any provider as the experimental

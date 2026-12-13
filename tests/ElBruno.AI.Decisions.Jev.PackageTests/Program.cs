@@ -3,6 +3,7 @@ using System.Net;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -28,6 +29,8 @@ Assembly assembly = args[5] switch
     "ElBruno.AI.Decisions.Jev" => typeof(JevClient).Assembly,
     _ => throw new ArgumentException("Unknown package.")
 };
+Check(assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName == AppContext.TargetFrameworkName,
+    "The restored assembly does not match the consumer's target framework.");
 string version = args[0];
 string numericVersion = version.Split('-')[0] + ".0";
 Check(assembly.GetName().Version?.ToString() == numericVersion, "Assembly version does not match the package.");

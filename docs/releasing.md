@@ -1,5 +1,12 @@
 # Building, checking, and releasing the package
 
+### .NET 11 release 0.12.0
+
+All six packages ship `net10.0` and `net11.0` assets at the same version.
+Builds and samples use the .NET 11 SDK. Validate both target frameworks against
+the exact package artifacts before publishing. Publication still requires
+explicit approval with the disclosure that live Jev compatibility is unverified.
+
 ### Microsoft.Extensions.AI decision adapter release 0.11.0
 
 Version 0.11.0 adds experimental `AsIDecisionClient()` support with
@@ -126,8 +133,9 @@ workflow. This authorization does not claim new live Jev/Ollama verification.
 ## Local package check
 
 Use PowerShell 7 on Windows, Linux, or macOS and the .NET SDK selected by
-`global.json`: 10.0.400 with `latestPatch` roll-forward. Hosted workflows install
-the matching `10.0.4xx` feature band.
+`global.json`: 11.0.100 with `latestPatch` roll-forward. The isolated consumers
+need both .NET 10 and .NET 11 runtimes. Hosted package-check jobs install the
+`10.0.4xx` and `11.0.1xx` SDK bands.
 
 From the repository root:
 
@@ -136,9 +144,12 @@ dotnet restore ElBruno.AI.Decisions.slnx
 dotnet build ElBruno.AI.Decisions.slnx --configuration Release --no-restore
 dotnet format ElBruno.AI.Decisions.slnx --verify-no-changes --no-restore
 
-$library = (Resolve-Path .\src\ElBruno.AI.Decisions.Jev\ElBruno.AI.Decisions.Jev.csproj).Path
+$libraries = Get-ChildItem .\src -Filter *.csproj -Recurse -File
 $packages = Join-Path (Join-Path $PWD artifacts) packages
-dotnet pack $library --configuration Release --output $packages
+foreach ($library in $libraries) {
+    dotnet pack $library.FullName --configuration Release --no-build --output $packages
+    if ($LASTEXITCODE -ne 0) { throw "Pack failed: $($library.Name)" }
+}
 .\scripts\Test-Package.ps1 -PackageDirectory $packages
 ```
 
@@ -147,8 +158,11 @@ For an explicitly selected version, pass the **same** override to pack and
 the package check; do not use `--no-build` against assemblies of another version:
 
 ```powershell
-$version = '0.6.1'
-dotnet pack $library --configuration Release --output $packages "-p:Version=$version"
+$version = '0.12.0'
+foreach ($library in $libraries) {
+    dotnet pack $library.FullName --configuration Release --output $packages "-p:Version=$version"
+    if ($LASTEXITCODE -ne 0) { throw "Pack failed: $($library.Name)" }
+}
 .\scripts\Test-Package.ps1 -PackageDirectory $packages -Version $version
 ```
 
@@ -157,11 +171,13 @@ The check:
 - Requires the metadata owner's root README to exist; never creates it.
 - Opens the exact `.nupkg` and `.snupkg` as ZIP archives, checking identity,
   version, authors, description, tags, dependency entries, README/icon metadata,
-  MIT expression and license file, `lib/net10.0` DLL/XML, portable PDB, and a
+  MIT expression and license file, DLL/XML and portable PDB assets for both
+  `net10.0` and `net11.0`, and a
   128 x 128 PNG icon below 1 MB.
 - Confirms the archive's root `README.md` matches the package-specific source:
   `docs\nuget-core-readme.md`, `docs\nuget-foundry-readme.md`,
-  `docs\nuget-ollama-readme.md`, or Jev's `docs\nuget-readme.md`.
+  `docs\nuget-foundry-local-readme.md`, `docs\nuget-ollama-readme.md`,
+  `docs\nuget-llama-readme.md`, or Jev's `docs\nuget-readme.md`.
   Checks the package heading and version-neutral installation command,
   ignoring UTF-8 BOM and CRLF/LF differences. This preserves the dedicated
   NuGet page instead of accidentally packing the repository README's relative
@@ -173,10 +189,12 @@ The check:
   **exact-version PackageReference**, never a ProjectReference. Do not add this
   unreleased-package-dependent project to the solution.
 - Creates an explicit NuGet configuration with only the local package directory
-  and nuget.org; source mapping restricts `ElBruno.AI.Decisions.Jev` to the local directory.
+  and the dependency feed (nuget.org by default). Source mapping restricts all
+  `ElBruno.AI.Decisions` packages to the local directory in local mode.
   Separate package, HTTP, and plugin caches prevent machine-cache false positives.
-- Restores, builds, and runs the consumer, checking the packaged assembly's hash,
-  assembly/file/informational versions, and matching portable-PDB identity.
+- Restores, builds, and runs the consumer for both frameworks, checking the
+  selected assembly's target framework, hash, assembly/file/informational
+  versions, and matching portable-PDB identity.
   Public API checks cover Choice, fractional Score, Noul, structured state,
   nullable usage, model discovery, cancellation, and Foundry endpoint-first
   project/resource URI and credential handling through fake
@@ -200,6 +218,7 @@ full prerelease and may append a source commit after `+`.
 | `-RequireSourceLink` | Requires actual repository metadata, project URL/release notes, immutable commit, and matching Source Link mappings in the symbol PDB. |
 | `-ExpectedRepositoryUrl` | Use the confirmed `https://github.com/elbruno/ElBruno.AI.Decisions` identity; required with `-RequireSourceLink`. |
 | `-UsePublicFeed` | Restores the exact package **only from public nuget.org**, with a new isolated cache for each attempt; still compares its DLL with the validated local artifact. |
+| `-DependencySource` | Optional HTTPS feed for local dependency restores when nuget.org is unreachable. Not permitted with `-UsePublicFeed`. |
 | `-IndexAttempts` | Bounded public restore attempts, 1–20; default 10. Local feed checks make one attempt. |
 | `-IndexDelaySeconds` | Delay between public restore failures, 1–60 seconds; default 30. |
 

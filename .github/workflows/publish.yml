@@ -131,7 +131,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.4xx'
+          dotnet-version: |
+            10.0.4xx
+            11.0.1xx
       - name: Restore, build, formatting, offline tests, and coverage
         run: |
           $properties = @("-p:Version=$env:PACKAGE_VERSION", "-p:RepositoryUrl=$env:REPOSITORY_URL", "-p:RepositoryCommit=$env:RELEASE_COMMIT")
@@ -213,7 +215,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.4xx'
+          dotnet-version: |
+            10.0.4xx
+            11.0.1xx
       - uses: actions/download-artifact@v4
         with:
           name: release-packages-ubuntu-latest
@@ -238,7 +242,7 @@ jobs:
       - name: Verify public indexing and exact restored package
         run: |
           & .\scripts\Test-Package.ps1 -PackageDirectory (Join-Path (Join-Path $PWD artifacts) packages) -Version $env:PACKAGE_VERSION -RequireSourceLink -ExpectedRepositoryUrl $env:REPOSITORY_URL -UsePublicFeed -IndexAttempts 20 -IndexDelaySeconds 60
-          "Verified ElBruno.AI.Decisions.Jev $env:PACKAGE_VERSION from public NuGet using a fresh isolated cache and offline consumer." >> $env:GITHUB_STEP_SUMMARY
+          "Verified the ElBruno.AI.Decisions packages at $env:PACKAGE_VERSION from public NuGet using isolated restores and offline consumers." >> $env:GITHUB_STEP_SUMMARY
 
   verify-public:
     needs: prepare
@@ -295,8 +299,10 @@ jobs:
           } finally { $archive.Dispose() }
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.4xx'
+          dotnet-version: |
+            10.0.4xx
+            11.0.1xx
       - name: Verify public indexing and original package without republishing
         run: |
           & .\scripts\Test-Package.ps1 -PackageDirectory (Join-Path (Join-Path $PWD artifacts) packages) -Version $env:PACKAGE_VERSION -RequireSourceLink -ExpectedRepositoryUrl $env:REPOSITORY_URL -UsePublicFeed -IndexAttempts 20 -IndexDelaySeconds 60
-          "Verified public ElBruno.AI.Decisions.Jev $env:PACKAGE_VERSION against original artifacts from run $env:PUBLICATION_RUN. No package was rebuilt or republished." >> $env:GITHUB_STEP_SUMMARY
+          "Verified public ElBruno.AI.Decisions packages at $env:PACKAGE_VERSION against original artifacts from run $env:PUBLICATION_RUN. No package was rebuilt or republished." >> $env:GITHUB_STEP_SUMMARY

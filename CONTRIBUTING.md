@@ -1,6 +1,6 @@
 # Contributing
 
-Use the .NET 10 SDK selected by `global.json`. Keep changes scoped to the official TypeSafe Jev decision API and preserve the distinction between decisions and generative chat.
+Use the .NET 11 SDK selected by `global.json`. Libraries target both .NET 10 and .NET 11; install both runtimes for the isolated package checks. Preserve the distinction between decisions and generative chat.
 
 ```powershell
 dotnet build ElBruno.AI.Decisions.slnx -c Release

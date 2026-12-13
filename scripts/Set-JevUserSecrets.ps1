@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $storeId = 'ElBruno.AI.Decisions.Jev.Development'
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    throw 'Install the .NET 10 SDK before configuring user-secrets.'
+    throw 'Install the .NET 11 SDK before configuring user-secrets.'
 }
 
 if (-not $PSCmdlet.ShouldProcess($storeId, 'Set Jev:ApiKey for all samples and live integration tests')) {

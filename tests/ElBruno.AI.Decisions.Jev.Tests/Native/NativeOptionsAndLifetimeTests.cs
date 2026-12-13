@@ -407,16 +407,16 @@ public sealed class NativeOptionsAndLifetimeTests
         Assert.Equal(2, handler.Calls);
         Assert.Equal(0, handler.DisposalCount);
         Assert.Equal(ValidateOptionsResult.Success, provider.GetRequiredService<IValidateOptions<JevClientOptions>>().Validate(null, NativeFixtures.Options()));
-        Assert.NotEmpty(provider.GetServices<IStartupValidator>());
     }
 
     [Fact]
-    public void StartupValidationIsRegisteredAndRejectsMissingCredentials()
+    public async Task StartupValidationIsRegisteredAndRejectsMissingCredentials()
     {
         var services = new ServiceCollection();
         services.AddJev(_ => { });
         using ServiceProvider provider = services.BuildServiceProvider();
-        Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+        IAsyncStartupValidator validator = provider.GetRequiredService<IAsyncStartupValidator>();
+        await Assert.ThrowsAsync<OptionsValidationException>(async () => await validator.ValidateAsync(CancellationToken.None));
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 # ElBruno.AI.Decisions.Foundry
 
 Use Microsoft-Decision-1 on Microsoft Foundry or gpt-6-luna through the Azure
-OpenAI Decisions API with the shared .NET 10 `IDecisionClient`: Choose, Score
+OpenAI Decisions API with the shared `IDecisionClient` on .NET 10 and .NET 11: Choose, Score
 and Assess. This is a community SDK, not an official Microsoft SDK.
 
 ```powershell

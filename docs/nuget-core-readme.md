@@ -1,6 +1,6 @@
 # ElBruno.AI.Decisions
 
-Provider-neutral .NET 10 abstractions for decision models. Use one
+Provider-neutral abstractions for decision models on .NET 10 and .NET 11. Use one
 `IDecisionClient` API to Choose a label, Score against an ordered rubric, or
 Assess a proposition. Results preserve probabilities and provider confidence;
 neither is a guarantee of correctness.

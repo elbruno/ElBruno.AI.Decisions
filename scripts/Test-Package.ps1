@@ -7,6 +7,8 @@ param(
     [switch]$RequireSourceLink,
     [string]$ExpectedRepositoryUrl,
     [switch]$UsePublicFeed,
+    [ValidatePattern('^https://\S+$')]
+    [string]$DependencySource = 'https://api.nuget.org/v3/index.json',
     [ValidateRange(1, 20)]
     [int]$IndexAttempts = 10,
     [ValidateRange(1, 60)]
@@ -15,6 +17,9 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ($UsePublicFeed -and $PSBoundParameters.ContainsKey('DependencySource')) {
+    throw 'Public verification must use only nuget.org; DependencySource is for local checks.'
+}
 if ($PackageId -eq 'All') {
     $parameters = @{} + $PSBoundParameters
     foreach ($id in @('ElBruno.AI.Decisions', 'ElBruno.AI.Decisions.Jev', 'ElBruno.AI.Decisions.Foundry', 'ElBruno.AI.Decisions.Foundry.Local', 'ElBruno.AI.Decisions.Ollama', 'ElBruno.AI.Decisions.Llama')) {
@@ -26,6 +31,9 @@ if ($PackageId -eq 'All') {
 $repositoryRoot = Split-Path $PSScriptRoot -Parent
 $consumerId = 'ElBruno.AI.Decisions.Jev'
 $consumerRoot = Join-Path (Join-Path $repositoryRoot 'tests') "$consumerId.PackageTests"
+$consumerProject = Join-Path $consumerRoot "$consumerId.PackageTests.csproj"
+$consumerProps = [xml](Get-Content -LiteralPath $consumerProject -Raw)
+$frameworks = $consumerProps.SelectSingleNode('/Project/PropertyGroup/TargetFrameworks').InnerText.Split(';')
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
     $props = [xml](Get-Content -LiteralPath (Join-Path $repositoryRoot 'Directory.Build.props') -Raw)
@@ -115,6 +123,7 @@ function Get-Metadata {
 
 $package = [System.IO.Compression.ZipFile]::OpenRead($packagePath)
 $symbols = [System.IO.Compression.ZipFile]::OpenRead($symbolsPath)
+$assets = @{}
 try {
     $manifest = Read-Nuspec $package
     $symbolManifest = Read-Nuspec $symbols
@@ -152,32 +161,40 @@ try {
             }
         }
     }
-    $dependencies = @(Get-Metadata $manifest 'dependencies' |
-        ForEach-Object { $_.SelectNodes("*[local-name()='group']/*[local-name()='dependency']") })
     $requiredDependencies = switch ($PackageId) {
         'ElBruno.AI.Decisions' { @('Microsoft.Extensions.AI.Abstractions') }
         'ElBruno.AI.Decisions.Jev' { @('ElBruno.AI.Decisions', 'Microsoft.Extensions.AI', 'Microsoft.Extensions.Http') }
         'ElBruno.AI.Decisions.Foundry.Local' { @('ElBruno.AI.Decisions', 'Microsoft.AI.Foundry.Local') }
         default { @('ElBruno.AI.Decisions', 'Microsoft.Extensions.Http') }
     }
-    foreach ($dependency in $requiredDependencies) {
-        if (-not ($dependencies | Where-Object { $_.GetAttribute('id') -ceq $dependency -and $_.GetAttribute('version') })) {
-            throw "Missing versioned package dependency: $dependency"
+    $groups = (Get-Metadata $manifest 'dependencies').SelectNodes("*[local-name()='group']")
+    foreach ($framework in $frameworks) {
+        $group = @($groups | Where-Object { $_.GetAttribute('targetFramework') -ceq $framework })
+        if ($group.Count -ne 1) { throw "Expected one dependency group for $framework." }
+        $dependencies = $group[0].SelectNodes("*[local-name()='dependency']")
+        foreach ($dependency in $requiredDependencies) {
+            if (-not ($dependencies | Where-Object { $_.GetAttribute('id') -ceq $dependency -and $_.GetAttribute('version') })) {
+                throw "Missing versioned package dependency for ${framework}: $dependency"
+            }
+        }
+
+        $assemblyBytes = Read-ZipBytes $package "lib/$framework/$packageId.dll"
+        $pdbBytes = Read-ZipBytes $symbols "lib/$framework/$packageId.pdb"
+        if ($assemblyBytes[0] -ne 0x4d -or $assemblyBytes[1] -ne 0x5a) { throw "Invalid DLL signature for $framework." }
+        if ([System.Text.Encoding]::ASCII.GetString($pdbBytes, 0, 4) -ne 'BSJB') { throw "Symbols for $framework are not a portable PDB." }
+        $xmlDocumentation = ConvertFrom-PackageXml (Read-ZipBytes $package "lib/$framework/$packageId.xml")
+        if ($xmlDocumentation.doc.assembly.name -ne $packageId -or $xmlDocumentation.doc.members.member.Count -lt 1) {
+            throw "Missing assembly XML documentation members for $framework."
+        }
+        $assets[$framework] = @{
+            AssemblyHash = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($assemblyBytes))
+            Symbols = $pdbBytes
         }
     }
 
-    $assemblyBytes = Read-ZipBytes $package "lib/net10.0/$packageId.dll"
-    $xmlBytes = Read-ZipBytes $package "lib/net10.0/$packageId.xml"
     $readmeBytes = Read-ZipBytes $package 'README.md'
     $licenseBytes = Read-ZipBytes $package 'LICENSE'
     $iconBytes = Read-ZipBytes $package 'nuget-icon.png'
-    $pdbBytes = Read-ZipBytes $symbols "lib/net10.0/$packageId.pdb"
-    if ($assemblyBytes[0] -ne 0x4d -or $assemblyBytes[1] -ne 0x5a) { throw 'Invalid DLL signature.' }
-    if ([System.Text.Encoding]::ASCII.GetString($pdbBytes, 0, 4) -ne 'BSJB') { throw 'Symbols are not a portable PDB.' }
-    $xmlDocumentation = ConvertFrom-PackageXml $xmlBytes
-    if ($xmlDocumentation.doc.assembly.name -ne $packageId -or $xmlDocumentation.doc.members.member.Count -lt 1) {
-        throw 'Missing assembly XML documentation members.'
-    }
     if ([System.Text.Encoding]::UTF8.GetString($licenseBytes) -notmatch 'MIT License') {
         throw 'Invalid packaged README or license content.'
     }
@@ -236,12 +253,11 @@ function Invoke-Dotnet {
 }
 
 try {
-    Copy-Item -LiteralPath (Join-Path $consumerRoot "$consumerId.PackageTests.csproj") -Destination $runDirectory
+    Copy-Item -LiteralPath $consumerProject -Destination $runDirectory
     Copy-Item -LiteralPath (Join-Path $consumerRoot 'Program.cs') -Destination $runDirectory
     $project = Join-Path $runDirectory "$consumerId.PackageTests.csproj"
-    $pdbPath = Join-Path $runDirectory "$packageId.pdb"
-    [System.IO.File]::WriteAllBytes($pdbPath, $pdbBytes)
     $escapedFeed = [System.Security.SecurityElement]::Escape($feed)
+    $escapedDependencySource = [System.Security.SecurityElement]::Escape($DependencySource)
     $localSource = if ($UsePublicFeed) { '' } else { "<add key=`"packed`" value=`"$escapedFeed`" />" }
     $localMapping = if ($UsePublicFeed) { '' } else {
         '<packageSource key="packed"><package pattern="ElBruno.AI.Decisions" /><package pattern="ElBruno.AI.Decisions.*" /></packageSource>'
@@ -249,11 +265,11 @@ try {
     $configuration = @"
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
-  <packageSources><clear />$localSource<add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>
+  <packageSources><clear />$localSource<add key="dependencies" value="$escapedDependencySource" /></packageSources>
   <fallbackPackageFolders><clear /></fallbackPackageFolders>
   <packageSourceMapping>
     $localMapping
-    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+    <packageSource key="dependencies"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
 "@
@@ -281,12 +297,15 @@ try {
     if (-not $restored) { throw "Exact package restore failed after $attemptLimit attempt(s); publication/indexing is NOT verified." }
 
     Invoke-Dotnet -Arguments @('build', $project, '--configuration', 'Release', '--no-restore', "-p:JevPackageVersion=$Version", $llamaProperty)
-    $assemblyHash = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($assemblyBytes))
     $expectedRepository = if ($RequireSourceLink) { $ExpectedRepositoryUrl } else { '-' }
     $expectedCommit = if ($RequireSourceLink) { $repository.GetAttribute('commit') } else { '-' }
-    Invoke-Dotnet -Arguments @('run', '--project', $project, '--configuration', 'Release', '--no-build', '--no-restore',
-        "-p:JevPackageVersion=$Version", $llamaProperty, '--', $Version, $assemblyHash, $pdbPath, $expectedRepository, $expectedCommit, $PackageId)
-    Write-Host "PASS: package ZIP, metadata, symbols, and isolated $(if ($UsePublicFeed) { 'public NuGet' } else { 'local packed' }) consumer."
+    foreach ($framework in $frameworks) {
+        $pdbPath = Join-Path $runDirectory "$packageId.$framework.pdb"
+        [System.IO.File]::WriteAllBytes($pdbPath, $assets[$framework].Symbols)
+        Invoke-Dotnet -Arguments @('run', '--project', $project, '--configuration', 'Release', '--framework', $framework, '--no-build', '--no-restore',
+            "-p:JevPackageVersion=$Version", $llamaProperty, '--', $Version, $assets[$framework].AssemblyHash, $pdbPath, $expectedRepository, $expectedCommit, $PackageId)
+        Write-Host "PASS: $PackageId $Version ($framework), package ZIP, metadata, symbols, and isolated $(if ($UsePublicFeed) { 'public NuGet' } else { 'local packed' }) consumer."
+    }
 }
 finally {
     foreach ($name in $oldEnvironment.Keys) {

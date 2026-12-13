@@ -2,6 +2,8 @@
 
 ## Offline suite
 
+Run the tests and samples with the .NET 11 SDK selected by `global.json`.
+
 ```powershell
 dotnet build ElBruno.AI.Decisions.slnx -c Release
 dotnet test ElBruno.AI.Decisions.slnx -c Release --no-build
@@ -10,7 +12,7 @@ dotnet run --project samples\03-ParallelDecisions -c Release --no-build -- --off
 
 Normal tests use instrumented handlers and deterministic chat clients, not Jev or another cloud model. Fixtures are authored from documented contracts; they are **not recorded evidence of server compatibility**.
 
-Coverage excludes generated JSON metadata, not handwritten transport/mapping code. CI checks line/branch coverage and builds and runs every sample with explicit offline fixtures. Package checks restore the actual local `.nupkg` in an isolated consumer without project references. See the [release guide](releasing.md) for the package check script.
+Coverage excludes generated JSON metadata, not handwritten transport/mapping code. CI checks line/branch coverage and builds and runs every sample with explicit offline fixtures. Package checks restore the actual local `.nupkg` and run isolated consumers on .NET 10 and .NET 11 without project references. See the [release guide](releasing.md) for the package check script.
 
 ## Live suite: deliberately deferred for tentative 0.6.0/0.6.1
 

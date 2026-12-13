@@ -1,5 +1,7 @@
 # ElBruno.AI.Decisions.Foundry.Local
 
+Targets .NET 10 and .NET 11.
+
 Run the shared `IDecisionClient` API with a cached typed-decision model through the Microsoft Foundry Local SDK.
 
 ```powershell
