@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 - 2026-12-13 (early access)
 
 - Add `AsIDecisionClient()`, which exposes any provider as the experimental
   Microsoft.Extensions.AI `IDecisionClient` (`MEAI001`), so providers work with
@@ -8,6 +8,8 @@
   Questions map to Assess, Choose, and Score; only text inputs are supported.
   Uses the published Microsoft.Extensions.AI 11.1.0 packages. Sample 14
   demonstrates typed decisions and middleware with Ollama or offline fixtures.
+- All six packages share version `0.11.0`. Live Jev compatibility remains
+  unverified; evaluate before production use.
 
 ## 0.9.0 - 2026-11-19 (tentative)
 

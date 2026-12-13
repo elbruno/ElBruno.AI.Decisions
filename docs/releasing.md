@@ -1,5 +1,14 @@
 # Building, checking, and releasing the package
 
+### Microsoft.Extensions.AI decision adapter release 0.11.0
+
+Version 0.11.0 adds experimental `AsIDecisionClient()` support with
+Microsoft.Extensions.AI 11.1.0, an offline-capable typed decision sample,
+and focused adapter tests. All six packages use the same release version.
+The maintainer approved publication with the disclosure that live Jev
+compatibility remains unverified. Offline results are not evidence of
+production readiness.
+
 ### Decisions release 0.9.0
 
 The maintainer requested publication of 0.9.0 and stated that Jev works.

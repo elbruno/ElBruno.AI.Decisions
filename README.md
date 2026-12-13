@@ -26,8 +26,9 @@ Read the [introduction and quickstarts](docs/blog/introducing-elbruno-ai-decisio
 | `ElBruno.AI.Decisions.Llama` | [![NuGet](https://img.shields.io/nuget/v/ElBruno.AI.Decisions.Llama.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions.Llama) | [![Downloads](https://img.shields.io/nuget/dt/ElBruno.AI.Decisions.Llama.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions.Llama) | Llama App text, image and audio decision models |
 | `ElBruno.AI.Decisions.Jev` | [![NuGet](https://img.shields.io/nuget/v/ElBruno.AI.Decisions.Jev.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions.Jev) | [![Downloads](https://img.shields.io/nuget/dt/ElBruno.AI.Decisions.Jev.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions.Jev) | Native TypeSafe AI Jev SDK and an `IDecisionClient` adapter |
 
-**Release:** version `0.10.0` is available for all six packages, including
-Foundry Local and Llama. Live Jev compatibility remains unverified.
+**Release:** version `0.11.0` adds the experimental Microsoft.Extensions.AI
+decision adapter. The six packages share the same version; see their NuGet
+links above for availability. Live Jev compatibility remains unverified.
 See [release status and instructions](docs/releasing.md) for limitations.
 The original `ElBruno.AI.Jev` package has **not yet been deprecated**.
 **Ollama correction:** native System One support requires `0.6.1` or later.
