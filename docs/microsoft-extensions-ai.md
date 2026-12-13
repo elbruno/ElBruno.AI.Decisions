@@ -2,7 +2,7 @@
 
 `ElBruno.AI.Decisions.Jev.ExtensionsAI` composes official Jev decisions with **real, separately configured chat providers**. A Jev credential does not enable generative chat, embeddings, images, audio, native tool calls, or service-side streaming.
 
-The package uses the stable `IChatClient`, `DelegatingChatClient`, `AIFunction`, `ChatClientBuilder`, and stream aggregation contracts from Microsoft.Extensions.AI 10.10.0. Microsoft's `RoutingChatClient` is experimental in that version; this package instead implements its routing wrapper against stable `IChatClient`, without experimental-warning suppression.
+The package uses the stable `IChatClient`, `DelegatingChatClient`, `AIFunction`, `ChatClientBuilder`, and stream aggregation contracts from Microsoft.Extensions.AI. The separate decision adapter described below uses the experimental decision API.
 
 ## Explicit decision tools
 
@@ -231,11 +231,12 @@ public enum TicketCategory
 }
 ```
 
-The Microsoft.Extensions.AI decision types are experimental and report diagnostic `MEAI001`; suppress it in the projects that use them.
+The Microsoft.Extensions.AI decision types are experimental and report diagnostic `MEAI001`; suppress it only where those types are used. See the [complete offline-capable sample](../samples/14-MEAI-Decisions/README.md) for dependency injection and logging middleware.
 
 Each question is answered with one native call, in request order: binary questions use Assess with the instructions as the proposition, choice questions use Choose with candidate IDs as labels, and score questions use Score with level descriptions as the rubric. Score probabilities are keyed by level ID, and the score is the expected zero-based level position. The native choice confidence is reported in the answer's `AdditionalProperties["confidence"]`, and each answer's `RawRepresentation` is the native result.
 
 - Every question needs instructions. With `DecisionDefinition<T>`, pass them to the builder or add `[Description]` to the result member.
 - Request state and contents, instructions, and descriptions must be text. JSON state that isn't a string is sent as its JSON text, followed by any contents. Images, binary outcome descriptions, and `DecisionOptions.ModelId` values other than the metadata's default model throw `NotSupportedException`.
+- Nonempty provider-specific `DecisionOptions.AdditionalProperties` and `RawRepresentationFactory` are not supported and throw `NotSupportedException`.
 - Usage is summed across the native calls. A count that any call didn't report is unknown (`null`), not zero.
 - `GetService` returns the supplied `DecisionClientMetadata` and the wrapped native client. Disposing the adapter doesn't dispose the native client.

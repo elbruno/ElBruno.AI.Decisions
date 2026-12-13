@@ -11,6 +11,20 @@ dotnet add package ElBruno.AI.Decisions
 
 For a specific version, including a prerelease, add `--version <version>`.
 
+## Microsoft.Extensions.AI typed decisions
+
+`AsIDecisionClient()` adapts any shared provider to the experimental
+`Microsoft.Extensions.AI.IDecisionClient`, allowing typed definitions,
+dependency injection, and middleware. Reference `Microsoft.Extensions.AI`
+for middleware and suppress diagnostic `MEAI001` only where using the
+experimental API. Each question needs instructions and executes as a
+separate sequential native call. Non-text content and provider-specific
+decision options are rejected. Disposing the adapter does not dispose the
+wrapped provider.
+
+See the [integration guide](https://github.com/elbruno/ElBruno.AI.Decisions/blob/main/docs/microsoft-extensions-ai.md#microsoftextensionsai-idecisionclient-experimental)
+and [offline-capable sample](https://github.com/elbruno/ElBruno.AI.Decisions/tree/main/samples/14-MEAI-Decisions).
+
 This package contains abstractions and `DecisionRoutingChatClient`, not a model
 or an HTTP provider. Install the provider that matches your deployment:
 

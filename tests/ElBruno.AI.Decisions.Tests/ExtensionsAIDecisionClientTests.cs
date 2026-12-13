@@ -7,7 +7,7 @@ namespace ElBruno.AI.Decisions.Tests;
 
 public sealed class ExtensionsAIDecisionClientTests
 {
-    private sealed class FakeDecisions : IDecisionClient
+    private sealed class FakeDecisions : IDecisionClient, IDisposable
     {
         public List<string> Calls { get; } = [];
         public string? Input { get; private set; }
@@ -16,10 +16,13 @@ public sealed class ExtensionsAIDecisionClientTests
         public IReadOnlyList<string>? Rubric { get; private set; }
         public DecisionUsage? Usage { get; set; } = new(10, 1, 11);
         public IReadOnlyList<double> LevelProbabilities { get; set; } = [.1, .2, .7];
+        public List<CancellationToken> CancellationTokens { get; } = [];
+        public bool Disposed { get; private set; }
 
         public Task<ChoiceDecision> ChooseAsync(string input, string instructions, IReadOnlyDictionary<string, string?> options, CancellationToken cancellationToken = default)
         {
             (Input, Instructions, Options) = (input, instructions, options);
+            CancellationTokens.Add(cancellationToken);
             Calls.Add("choose");
             return Task.FromResult(new ChoiceDecision("billing", new Dictionary<string, double> { ["billing"] = .8, ["technical"] = .2 }, .75, Usage));
         }
@@ -27,6 +30,7 @@ public sealed class ExtensionsAIDecisionClientTests
         public Task<ScoreDecision> ScoreAsync(string input, string instructions, IReadOnlyList<string> rubric, CancellationToken cancellationToken = default)
         {
             (Input, Instructions, Rubric) = (input, instructions, rubric);
+            CancellationTokens.Add(cancellationToken);
             Calls.Add("score");
             return Task.FromResult(new ScoreDecision(LevelProbabilities, Usage));
         }
@@ -34,9 +38,12 @@ public sealed class ExtensionsAIDecisionClientTests
         public Task<AssessmentDecision> AssessAsync(string input, string proposition, CancellationToken cancellationToken = default)
         {
             (Input, Instructions) = (input, proposition);
+            CancellationTokens.Add(cancellationToken);
             Calls.Add("assess");
             return Task.FromResult(new AssessmentDecision(.9, Usage));
         }
+
+        public void Dispose() => Disposed = true;
     }
 
     private static readonly ChoiceDecisionQuestion Category = new("category",
@@ -128,9 +135,27 @@ public sealed class ExtensionsAIDecisionClientTests
         await Assert.ThrowsAsync<NotSupportedException>(() => client.GetDecisionAsync(Request(new BinaryDecisionQuestion("refund", "Refund?", trueDescription: "Asks for money back"))));
         await Assert.ThrowsAsync<NotSupportedException>(() => client.GetDecisionAsync(Request(new ChoiceDecisionQuestion("category", Category.Candidates))));
         await Assert.ThrowsAsync<NotSupportedException>(() => client.GetDecisionAsync(Request(Category), new DecisionOptions { ModelId = "other-model" }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => client.GetDecisionAsync(Request(Category), new DecisionOptions
+        {
+            AdditionalProperties = new() { ["providerSetting"] = "value" },
+        }));
         await Assert.ThrowsAsync<ArgumentException>(() => client.GetDecisionAsync(new DecisionRequest([Category])));
 
         Assert.Empty(native.Calls);
+    }
+
+    [Fact]
+    public async Task PassesCancellationAndDoesNotOwnNativeClient()
+    {
+        var native = new FakeDecisions();
+        using var cancellation = new CancellationTokenSource();
+        var client = native.AsIDecisionClient();
+
+        await client.GetDecisionAsync(Request(Category, Urgency, Refund), cancellationToken: cancellation.Token);
+        Assert.Equal([cancellation.Token, cancellation.Token, cancellation.Token], native.CancellationTokens);
+
+        client.Dispose();
+        Assert.False(native.Disposed);
     }
 
     [Fact]

@@ -30,6 +30,11 @@ internal sealed class ExtensionsAIDecisionClient : Microsoft.Extensions.AI.IDeci
             throw new NotSupportedException("ElBruno.AI.Decisions providers are configured with a model, which can't be changed per request.");
         }
 
+        if (options?.AdditionalProperties is { Count: > 0 } || options?.RawRepresentationFactory is not null)
+        {
+            throw new NotSupportedException("ElBruno.AI.Decisions does not support provider-specific decision options.");
+        }
+
         string input = ToInput(request);
         var answers = new List<DecisionAnswer>(request.Questions.Count);
         var usages = new List<DecisionUsage?>(request.Questions.Count);

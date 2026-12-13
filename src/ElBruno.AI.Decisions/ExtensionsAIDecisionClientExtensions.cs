@@ -21,7 +21,7 @@ public static class ExtensionsAIDecisionClientExtensions
     /// Binary questions map to <see cref="IDecisionClient.AssessAsync"/>, choice questions to <see cref="IDecisionClient.ChooseAsync"/>,
     /// and score questions to <see cref="IDecisionClient.ScoreAsync"/>. Questions are answered one at a time, in request order.
     /// Only text is supported: request contents, JSON state, instructions, and descriptions must be text, and anything else
-    /// throws <see cref="NotSupportedException"/>.
+    /// throws <see cref="NotSupportedException"/>. Provider-specific options are not supported.
     /// </remarks>
     public static Microsoft.Extensions.AI.IDecisionClient AsIDecisionClient(this IDecisionClient client, DecisionClientMetadata? metadata = null)
     {
