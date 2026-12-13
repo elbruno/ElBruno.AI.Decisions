@@ -1,3 +1,5 @@
+#pragma warning disable MEAI001 // Microsoft.Extensions.AI decision APIs are experimental.
+
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -562,6 +564,31 @@ public sealed class FoundryDecisionClientTests
         using var client = new FoundryDecisionClient(http, options);
 
         await Assert.ThrowsAsync<DecisionException>(() => client.AssessAsync("text", "safe"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SharedAdapterMapsRefusalsFromBothApis(bool openAi)
+    {
+        string response = openAi
+            ? """{"answers":[{"type":"refusal","name":"decision"}]}"""
+            : """{"answers":{"decision":{"type":"refusal"}}}""";
+        FoundryDecisionOptions options = Options();
+        if (openAi) options.Api = FoundryDecisionApi.OpenAIDecisions;
+        using var http = new HttpClient(new Handler((_, _) => Json(response)));
+        using var native = new FoundryDecisionClient(http, options);
+        Assert.True((await Assert.ThrowsAsync<DecisionException>(() => native.AssessAsync("text", "safe"))).IsRefusal);
+        using var adapter = native.AsIDecisionClient();
+        var request = new Microsoft.Extensions.AI.DecisionRequest([new Microsoft.Extensions.AI.BinaryDecisionQuestion("check", "safe")])
+        {
+            Contents = [new Microsoft.Extensions.AI.TextContent("text")]
+        };
+
+        var result = await adapter.GetDecisionAsync(request);
+
+        var answer = Assert.IsType<Microsoft.Extensions.AI.UnansweredDecisionAnswer>(result.GetAnswer("check"));
+        Assert.Equal(Microsoft.Extensions.AI.DecisionUnansweredReason.Refusal, answer.Reason);
     }
 
     [Fact]

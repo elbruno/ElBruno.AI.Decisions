@@ -11,4 +11,7 @@ public class DecisionException : Exception
 
     /// <summary>Gets the HTTP status code when the failure came from an HTTP response.</summary>
     public int? StatusCode { get; init; }
+
+    /// <summary>Gets whether the provider explicitly refused to answer the decision question.</summary>
+    public bool IsRefusal { get; init; }
 }

@@ -173,7 +173,7 @@ public sealed class LlamaDecisionClient : IDecisionClient, IDisposable
                 if (!questions.TryGetValue(property.Name, out LlamaQuestion? question)) throw new DecisionException("Unexpected Llama answer.");
                 JsonElement answer = property.Value;
                 string type = SystemOneProtocol.String(answer, "type");
-                if (type == "refusal") throw new DecisionException("The decision model refused the request.");
+                if (type == "refusal") throw new DecisionException("The decision model refused the request.") { IsRefusal = true };
                 LlamaAnswer parsed = question switch
                 {
                     LlamaChoiceQuestion choice when type == "choice" => ParseChoice(answer, choice),

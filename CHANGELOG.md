@@ -2,8 +2,9 @@
 
 ## 0.12.0 - 2026-12-13 (early access)
 
-- Add `net11.0` binaries to all six packages while retaining `net10.0`
-  support. The Microsoft.Extensions.AI adapter and provider APIs are unchanged.
+- Add `net11.0` binaries to all six packages while retaining `net10.0` support.
+- Validate all adapter questions before making provider calls, map explicit
+  refusals to unanswered results, and guard against invalid answers and usage overflow.
 - Build the repository and run its samples with the .NET 11 SDK. Package
   verification checks assets, dependencies, and isolated consumers for both
   frameworks. Live Jev compatibility remains unverified.

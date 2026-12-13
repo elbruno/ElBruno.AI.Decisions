@@ -17,6 +17,9 @@ Start with Microsoft-Decision-1 on **Foundry**, run models locally with
 
 Read the [introduction and quickstarts](docs/blog/introducing-elbruno-ai-decisions.md).
 
+The experimental [Microsoft.Extensions.AI decision adapter](docs/microsoft-extensions-ai.md#microsoftextensionsai-idecisionclient-experimental)
+supports typed decision definitions and middleware for the provider-neutral API.
+
 | Package | NuGet | Downloads | Role |
 | --- | --- | --- | --- |
 | `ElBruno.AI.Decisions` | [![NuGet](https://img.shields.io/nuget/v/ElBruno.AI.Decisions.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions) | [![Downloads](https://img.shields.io/nuget/dt/ElBruno.AI.Decisions.svg?style=flat-square)](https://www.nuget.org/packages/ElBruno.AI.Decisions) | `IDecisionClient`, Choice/Score/Assessment results, Microsoft.Extensions.AI routing |

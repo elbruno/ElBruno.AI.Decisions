@@ -76,7 +76,7 @@ internal static class OpenAIDecisionsProtocol
                         item.Value.ToString(CultureInfo.InvariantCulture), JsonValue.Create(item.Probability))));
                 break;
             case FoundryRefusalAnswer:
-                throw new DecisionException("The decision model refused the request.");
+                throw new DecisionException("The decision model refused the request.") { IsRefusal = true };
             default:
                 throw new DecisionException("The Azure OpenAI Decisions response has an unsupported answer type.");
         }

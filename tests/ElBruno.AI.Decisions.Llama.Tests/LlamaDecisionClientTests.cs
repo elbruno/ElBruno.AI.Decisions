@@ -1,3 +1,5 @@
+#pragma warning disable MEAI001 // Microsoft.Extensions.AI decision APIs are experimental.
+
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -17,6 +19,24 @@ public sealed class LlamaDecisionClientTests
         ["priority"] = new LlamaScoreQuestion("priority?", ["low", "high"]),
         ["flag"] = new LlamaNoulQuestion("flag?")
     });
+
+    [Fact]
+    public async Task SharedAdapterMapsExplicitRefusal()
+    {
+        using var http = new HttpClient(new Handler(_ => """{"answers":{"decision":{"type":"refusal"}}}"""));
+        using var native = new LlamaDecisionClient(http, new());
+        Assert.True((await Assert.ThrowsAsync<DecisionException>(() => native.AssessAsync("text", "safe"))).IsRefusal);
+        using var adapter = native.AsIDecisionClient();
+        var request = new Microsoft.Extensions.AI.DecisionRequest([new Microsoft.Extensions.AI.BinaryDecisionQuestion("check", "safe")])
+        {
+            Contents = [new Microsoft.Extensions.AI.TextContent("text")]
+        };
+
+        var result = await adapter.GetDecisionAsync(request);
+
+        var answer = Assert.IsType<Microsoft.Extensions.AI.UnansweredDecisionAnswer>(result.GetAnswer("check"));
+        Assert.Equal(Microsoft.Extensions.AI.DecisionUnansweredReason.Refusal, answer.Reason);
+    }
 
     [Fact]
     public async Task SerializesAndCorrelatesMultimodalBatch()

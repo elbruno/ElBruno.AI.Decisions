@@ -238,5 +238,11 @@ Each question is answered with one native call, in request order: binary questio
 - Every question needs instructions. With `DecisionDefinition<T>`, pass them to the builder or add `[Description]` to the result member.
 - Request state and contents, instructions, and descriptions must be text. JSON state that isn't a string is sent as its JSON text, followed by any contents. Images, binary outcome descriptions, and `DecisionOptions.ModelId` values other than the metadata's default model throw `NotSupportedException`.
 - Nonempty provider-specific `DecisionOptions.AdditionalProperties` and `RawRepresentationFactory` are not supported and throw `NotSupportedException`.
-- Usage is summed across the native calls. A count that any call didn't report is unknown (`null`), not zero.
+- All questions are validated before the first provider call. Choices require
+  2-255 candidates; scores require 2-10 levels with nonempty descriptions.
+  An all-zero score distribution has no expected score.
+- Explicit provider refusals identified by `DecisionException.IsRefusal` are
+  returned as unanswered answers. Other failures propagate. Providers that do
+  not identify a refusal cannot provide this mapping.
+- Usage is summed across the native calls. A count that any call didn't report is unknown (`null`), not zero; overflow throws `DecisionException`.
 - `GetService` returns the supplied `DecisionClientMetadata` and the wrapped native client. Disposing the adapter doesn't dispose the native client.
