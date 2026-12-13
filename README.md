@@ -291,13 +291,15 @@ and Jev order, and [decision semantics](docs/decisions.md) for native Jev detail
 | Structured JSON input | [Structured state](samples/04-StructuredState/README.md) |
 | Model discovery and pinning | [Jev models](samples/05-ModelsAndPinning/README.md) |
 | Dependency injection and HTTP ownership | [DI sample](samples/06-DependencyInjection/README.md), [configuration](docs/configuration.md) |
+| Typed decisions and middleware | [Microsoft.Extensions.AI decisions](samples/14-MEAI-Decisions/README.md), [integration guide](docs/microsoft-extensions-ai.md#microsoftextensionsai-idecisionclient-experimental) |
 | Decision tools for chat agents | [MEAI tools](samples/07-MEAI-Tools/README.md), [integration guide](docs/microsoft-extensions-ai.md) |
 | Route to separately configured chat models | [MEAI routing](samples/08-MEAI-Routing/README.md), shared `DecisionRoutingChatClient` |
 | Review chat inputs or buffered outputs | [MEAI assessments](samples/09-MEAI-Assessments/README.md) |
 | RAG relevance and reranking | [RAG sample](samples/10-RagReranking/README.md) |
 
 Samples 01-10 use the native Jev SDK. Samples 11-12 use the shared API;
-sample 13 demonstrates the Llama shared and multimodal APIs.
+sample 13 demonstrates the Llama shared and multimodal APIs; sample 14 adapts
+the shared API to experimental Microsoft.Extensions.AI typed decisions.
 Do not assume native Jev features such as model discovery exist in every provider.
 
 ## Run without credentials
@@ -305,6 +307,7 @@ Do not assume native Jev features such as model discovery exist in every provide
 ```powershell
 dotnet run --project samples\12-FoundryDecision -- --offline
 dotnet run --project samples\11-OllamaLocal -- --offline
+dotnet run --project samples\14-MEAI-Decisions -- --offline
 dotnet run --project samples\01-HelloChoice -- --offline
 ```
 
